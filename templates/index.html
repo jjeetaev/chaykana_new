@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ru" id="htmlRoot">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чайхана «Пиала» — Восточная кухня, плов и тандыр</title>
+  <meta name="description" content="Традиционная восточная чайхана. Ароматный плов в казане, шашлык на углях, самса из тандыра и восточный чай. Быстрая доставка и заказ в Telegram бот!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], serif: ['"Playfair Display"', 'serif'] },
+          colors: {
+            brand: { 50: '#fff8f1', 100: '#feeedb', 200: '#fcd9b4', 500: '#eb7121', 600: '#d95314', 700: '#b43b12' },
+            dark: { 800: '#231b15', 900: '#1a130e', 950: '#120d09' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #faf7f2; color: #2b2520; }
+    .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1ede6; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #d8cebe; border-radius: 9999px; }
+    .hero-pattern {
+      background-color: #26170d;
+      background-image: radial-gradient(#d97706 0.75px, transparent 0.75px), radial-gradient(#b45309 0.75px, #26170d 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+    }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- TOP PROMO BAR -->
+  <div class="bg-dark-900 text-amber-200/90 text-xs py-2 px-4 text-center font-medium border-b border-amber-950 flex items-center justify-center gap-2">
+    <span>🔥 Скидка 20% по промокоду <b>PIALA20</b>! Заказы моментально отправляются на кухню и в Telegram</span>
+    <span class="hidden md:inline text-amber-500">•</span>
+    <span class="hidden md:inline text-amber-300">Бесплатная доставка от 1000 сом</span>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 group flex-shrink-0">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 to-amber-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+          <i class="fa-solid fa-mug-hot text-xl"></i>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="font-serif font-bold text-2xl tracking-tight text-stone-900 group-hover:text-brand-600 transition-colors">Чайхана</span>
+            <span class="text-xs font-bold text-brand-600 bg-brand-50 border border-brand-200 px-1.5 py-0.5 rounded-md">Пиала</span>
+          </div>
+          <span class="text-[11px] font-semibold text-stone-500 uppercase tracking-widest">ВОСТОЧНАЯ КУХНЯ & ТАНДЫР</span>
+        </div>
+      </a>
+
+      <!-- Search -->
+      <div class="flex-1 max-w-lg hidden sm:block relative">
+        <div class="relative flex items-center">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 text-stone-400 text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Поиск плова, лагмана, самсы, шашлыка, чая..."
+            class="w-full bg-stone-100/80 hover:bg-stone-100 focus:bg-white text-stone-800 placeholder-stone-400 pl-11 pr-10 py-2.5 rounded-full border border-stone-200 focus:border-brand-500 text-sm outline-none transition-all"
+            oninput="handleSearch(this.value)">
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-stone-400 hover:text-stone-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <button onclick="toggleLanguage()" id="langSwitcherBtn"
+          class="flex items-center gap-1.5 px-3 py-2.5 rounded-full border border-stone-200 hover:border-amber-400 bg-white text-stone-700 text-xs font-bold transition-all shadow-sm">
+          <span id="langFlag">🇷🇺</span>
+          <span id="langLabel" class="hidden sm:inline">RU</span>
+        </button>
+
+        <button onclick="openTelegramModal()"
+          class="flex items-center gap-2 px-3.5 py-2.5 rounded-full border border-stone-200 hover:border-amber-400 bg-white text-stone-700 text-xs sm:text-sm font-semibold transition-all shadow-sm"
+          title="Настройка Telegram бота и QR-кодов">
+          <span class="relative flex h-2.5 w-2.5">
+            <span id="tgPingAnim" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="tgStatusDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          </span>
+          <i class="fa-brands fa-telegram text-sky-500 text-base"></i>
+          <span class="hidden md:inline" id="tgHeaderLabel">Telegram & QR</span>
+        </button>
+
+        <a href="/order-status/" class="flex items-center gap-2 px-3.5 py-2.5 rounded-full border border-stone-200 hover:border-brand-500 bg-white text-stone-700 text-xs sm:text-sm font-semibold transition-all shadow-sm" title="Отследить статус заказа">
+          <i class="fa-solid fa-clock-rotate-left text-brand-600"></i>
+          <span class="hidden md:inline">Статус заказа</span>
+        </a>
+
+        {% if user.is_staff or user.is_superuser %}
+        <a href="/dashboard/" class="flex items-center gap-2 px-3.5 py-2.5 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-all shadow-sm">
+          <i class="fa-solid fa-gauge-high text-amber-600"></i>
+          <span class="hidden md:inline">Панель</span>
+        </a>
+        {% endif %}
+
+        <button onclick="openCartDrawer()" id="headerCartBtn"
+          class="flex items-center gap-2.5 bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-500 hover:to-amber-500 text-white px-4 sm:px-5 py-2.5 rounded-full font-bold text-sm shadow-md transition-all active:scale-95">
+          <i class="fa-solid fa-basket-shopping text-base"></i>
+          <span data-i18n="cart">Корзина</span>
+          <span id="cartCountBadge" class="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full font-extrabold">0</span>
+          <span class="hidden sm:inline border-l border-white/30 pl-2" id="cartTotalHeader">0 сом</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sm:hidden px-4 pb-3">
+      <div class="relative flex items-center">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-stone-400 text-sm"></i>
+        <input type="text" placeholder="Поиск плова, самсы, шашлыка..."
+          class="w-full bg-stone-100 text-stone-800 pl-10 pr-4 py-2 rounded-full border border-stone-200 text-xs outline-none"
+          oninput="handleSearch(this.value)">
+      </div>
+    </div>
+  </header>
+
+  <!-- CATEGORIES NAV -->
+  <nav class="bg-white border-b border-stone-200 sticky top-20 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1" id="categoriesNav">
+        <button onclick="filterCategory('all', this)"
+          class="category-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap bg-stone-900 text-white shadow-sm flex items-center gap-2"
+          data-category="all">
+          <i class="fa-solid fa-fire text-amber-400"></i>
+          <span data-i18n="allDishes">Все блюда</span>
+          <span class="bg-stone-800 text-stone-300 text-[11px] px-1.5 rounded-full">{{ products.count }}</span>
+        </button>
+        {% for cat in categories %}
+        <button onclick="filterCategory('{{ cat.id }}', this)"
+          class="category-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center gap-2"
+          data-category="{{ cat.id }}">
+          <i class="fa-solid {{ cat.icon }} text-stone-400"></i>
+          <span>{{ cat.name }}</span>
+          <span class="text-stone-400 text-[11px]">({{ cat.products.count }})</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-12">
+
+    <!-- HERO SECTION -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div class="lg:col-span-8 rounded-3xl hero-pattern p-8 sm:p-10 text-white flex flex-col justify-between shadow-xl relative overflow-hidden border border-amber-900/40">
+        <div class="relative z-10 max-w-xl space-y-4">
+          <div class="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/30 text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-crown text-amber-400"></i>
+            <span>Традиционный рецепт казана</span>
+          </div>
+          <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight">
+            Ароматный плов &amp; горячая самса из тандыра
+          </h1>
+          <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+            Скидка 20% по промокоду <b>PIALA20</b>. Приготовлено на живом огне с отборной бараниной, жёлтой морковью и барбарисом.
+          </p>
+        </div>
+        <div class="relative z-10 pt-6 flex flex-wrap items-center gap-4">
+          {% if combo_product %}
+          <button onclick="addToCart({{ combo_product.id }}, '{{ combo_product.title|escapejs }}', {{ combo_product.price }}, '{{ combo_product.display_image|escapejs }}')"
+            class="bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white px-7 py-3.5 rounded-2xl font-bold text-sm sm:text-base shadow-lg flex items-center gap-2.5 active:scale-95 transition-all">
+            <span>Заказать комбо сейчас</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+          {% endif %}
+          <div class="flex items-center gap-2 text-stone-300 text-xs">
+            <i class="fa-solid fa-truck-fast text-amber-400 text-base"></i>
+            <span>Доставим горячим за 40 минут</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Combo Card -->
+      {% if combo_product %}
+      <div class="lg:col-span-4 rounded-3xl bg-amber-100/70 border border-amber-200/80 p-6 flex flex-col justify-between shadow-sm">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="bg-amber-200/80 text-amber-900 font-bold text-xs px-2.5 py-1 rounded-lg">🔥 Хит дня</span>
+            <span class="text-xs font-bold text-amber-800"><i class="fa-solid fa-star text-amber-500"></i> {{ combo_product.rating }}</span>
+          </div>
+          <img src="{{ combo_product.display_image }}" alt="{{ combo_product.title }}" class="w-full h-40 object-cover rounded-2xl shadow-sm">
+          <h3 class="font-serif font-bold text-xl text-stone-900">{{ combo_product.title }}</h3>
+          <p class="text-xs text-stone-600 line-clamp-2">{{ combo_product.description }}</p>
+        </div>
+        <div class="pt-4 flex items-center justify-between border-t border-amber-200/60 mt-4">
+          <div>
+            <div class="text-[11px] text-stone-500">Цена</div>
+            <div class="text-2xl font-extrabold text-stone-900">{{ combo_product.price|floatformat:0 }} сом</div>
+          </div>
+          <button onclick="addToCart({{ combo_product.id }}, '{{ combo_product.title|escapejs }}', {{ combo_product.price }}, '{{ combo_product.display_image|escapejs }}')"
+            class="bg-stone-900 hover:bg-stone-800 text-white px-5 py-2.5 rounded-xl font-bold text-xs transition active:scale-95">
+            + В корзину
+          </button>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- MENU CATALOG -->
+    <section class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-stone-900">Меню чайханы</h2>
+          <p class="text-xs sm:text-sm text-stone-500">Свежие блюда прямо из казана и тандыра</p>
+        </div>
+        <span id="visibleCountBadge" class="text-xs font-bold text-stone-600 bg-white border border-stone-200 px-3 py-1.5 rounded-full">
+          {{ products.count }} блюд
+        </span>
+      </div>
+
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for p in products %}
+        <div class="product-card bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all flex flex-col justify-between group"
+             data-category="{{ p.category.id }}"
+             data-title="{{ p.title|lower }}"
+             data-desc="{{ p.description|lower }}">
+          <div>
+            <div class="relative h-48 overflow-hidden bg-stone-100 cursor-pointer" onclick="openProductModal({{ p.id }})">
+              <img src="{{ p.display_image }}" alt="{{ p.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+              <div class="absolute top-3 left-3 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-xs font-bold text-stone-800 shadow-xs flex items-center gap-1">
+                <i class="fa-solid fa-star text-amber-400"></i>
+                <span>{{ p.rating }}</span>
+              </div>
+              {% if p.weight %}
+              <div class="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{{ p.weight }}</div>
+              {% endif %}
+            </div>
+            <div class="p-4 pb-2 space-y-1.5">
+              <div class="text-[11px] font-bold text-brand-600 uppercase tracking-wider">{{ p.category.name }}</div>
+              <h3 class="font-bold text-stone-900 text-base leading-snug cursor-pointer hover:text-brand-600" onclick="openProductModal({{ p.id }})">{{ p.title }}</h3>
+              <p class="text-xs text-stone-500 line-clamp-2 leading-relaxed">{{ p.description }}</p>
+            </div>
+          </div>
+          <div class="p-4 pt-3 flex items-center justify-between border-t border-stone-100 mt-2">
+            <div>
+              <span class="text-[10px] font-bold text-stone-400 uppercase block">Цена</span>
+              <span class="text-lg font-extrabold text-stone-900">{{ p.price|floatformat:0 }} сом</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openProductModal({{ p.id }})" class="px-2.5 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-xs font-semibold" title="Подробнее и отзывы">
+                <i class="fa-regular fa-comment-dots"></i>
+              </button>
+              <button onclick="addToCart({{ p.id }}, '{{ p.title|escapejs }}', {{ p.price }}, '{{ p.display_image|escapejs }}')"
+                class="bg-stone-100 hover:bg-brand-600 hover:text-white text-stone-900 px-3.5 py-2 rounded-xl font-bold text-xs transition active:scale-95">
+                + В корзину
+              </button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- GUEST REVIEWS SECTION -->
+    <section class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 space-y-6 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-stone-900">Отзывы наших гостей</h2>
+          <p class="text-xs sm:text-sm text-stone-500">Нажмите на любое блюдо, чтобы оставить свой отзыв</p>
+        </div>
+        <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">⭐ Средняя оценка 4.9 / 5</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="homeReviewsGrid">
+        {% for r in reviews %}
+        <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-stone-900">{{ r.author_name }}</span>
+            <span class="text-xs text-amber-500">{% for _ in "12345"|make_list %}{% if forloop.counter <= r.stars %}★{% endif %}{% endfor %}</span>
+          </div>
+          <div class="text-[11px] font-semibold text-brand-600">{{ r.product.title }}</div>
+          <p class="text-xs text-stone-600 leading-relaxed">{{ r.text }}</p>
+        </div>
+        {% empty %}
+        <p class="text-xs text-stone-400">Отзывов пока нет. Будьте первым!</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-stone-200 mt-12 text-stone-600 text-xs sm:text-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="space-y-2">
+        <div class="font-serif font-bold text-lg text-stone-900">Чайхана «Пиала»</div>
+        <p class="text-xs text-stone-500">Премиальная восточная кухня, плов в казане и тандырная выпечка в Бишкеке.</p>
+      </div>
+      <div class="space-y-1.5">
+        <h4 class="font-bold text-stone-900 text-xs uppercase">Часы работы</h4>
+        <p class="text-xs text-stone-500">Пн - Пт: 10:00 - 23:00</p>
+        <p class="text-xs text-stone-500">Сб - Вс: 10:00 - 00:00</p>
+      </div>
+      <div class="space-y-1.5">
+        <h4 class="font-bold text-stone-900 text-xs uppercase">Контакты</h4>
+        <p class="text-xs text-stone-500">Тел: <b>+996 (700) 555-777</b></p>
+        <p class="text-xs text-stone-500">г. Бишкек, проспект Чуй, 114</p>
+      </div>
+      <div class="bg-stone-50 p-4 rounded-2xl border border-stone-200 space-y-2">
+        <h4 class="font-bold text-stone-900 text-xs uppercase">Telegram Бот</h4>
+        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="footerTgStatus">Проверка...</span>
+        </div>
+        <div>
+          <button onclick="openTelegramModal()" class="text-xs font-bold text-brand-600 underline">Настроить бота и QR</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- PRODUCT & REVIEWS MODAL -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeProductModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="relative h-52 bg-stone-100 flex-shrink-0">
+        <img id="pmImage" src="" class="w-full h-full object-cover">
+        <button onclick="closeProductModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="pmTitle" class="font-serif font-bold text-xl text-stone-900"></h3>
+            <p id="pmDesc" class="text-xs text-stone-600 mt-1"></p>
+          </div>
+          <span id="pmPrice" class="font-extrabold text-lg text-brand-600 whitespace-nowrap"></span>
+        </div>
+        <button id="pmAddBtn" class="w-full bg-brand-600 hover:bg-brand-700 text-white py-2.5 rounded-2xl font-bold text-sm transition">+ Добавить в корзину</button>
+
+        <div class="border-t border-stone-100 pt-4 space-y-3">
+          <h4 class="font-bold text-sm text-stone-900">Отзывы гостей</h4>
+          <div id="pmReviewsList" class="space-y-2 max-h-40 overflow-y-auto"></div>
+          <div class="bg-stone-50 p-3 rounded-2xl space-y-2 border border-stone-200">
+            <div class="text-xs font-bold text-stone-700">Оставить отзыв</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="revAuthor" placeholder="Ваше имя" class="bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none">
+              <select id="revStars" class="bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none">
+                <option value="5">★★★★★ (5)</option>
+                <option value="4">★★★★☆ (4)</option>
+                <option value="3">★★★☆☆ (3)</option>
+                <option value="2">★★☆☆☆ (2)</option>
+                <option value="1">★☆☆☆☆ (1)</option>
+              </select>
+            </div>
+            <textarea id="revText" rows="2" placeholder="Поделитесь впечатлением о блюде..." class="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none resize-none"></textarea>
+            <button onclick="submitReview()" class="bg-stone-900 text-white px-4 py-1.5 rounded-xl text-xs font-bold">Отправить отзыв</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div id="cartOverlay" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs" onclick="closeCartDrawer()"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-stone-200 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <i class="fa-solid fa-basket-shopping text-brand-600 text-lg"></i>
+        <h3 class="font-bold text-lg text-stone-900" data-i18n="cart">Корзина</h3>
+      </div>
+      <button onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-5 custom-scroll">
+      <div id="cartItemsContainer" class="space-y-3"></div>
+
+      <!-- Checkout Form -->
+      <div id="checkoutFormContainer" class="hidden space-y-3 pt-3 border-t border-stone-200 text-xs">
+        <h4 class="font-bold text-sm text-stone-900">Детали доставки и оплаты</h4>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1" data-i18n="orderName">Ваше имя *</label>
+          <input type="text" id="orderName" placeholder="Как к вам обращаться?" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1" data-i18n="orderPhone">Телефон (Кыргызстан) *</label>
+          <input type="tel" id="orderPhone" placeholder="+996 (700) 12-34-56" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">Ваш Telegram (@username для статуса заказа)</label>
+          <input type="text" id="orderTelegram" placeholder="@username (необязательно)" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">Способ получения</label>
+          <div class="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-xl">
+            <button type="button" onclick="setDeliveryType('delivery')" id="deliveryBtn" class="py-2 rounded-lg font-bold bg-white text-stone-900 shadow-xs">🚗 <span data-i18n="delivery">Доставка</span></button>
+            <button type="button" onclick="setDeliveryType('pickup')" id="pickupBtn" class="py-2 rounded-lg font-bold text-stone-600">🏪 <span data-i18n="pickup">Самовывоз</span></button>
+          </div>
+        </div>
+
+        <div id="addressFieldContainer">
+          <label class="block font-semibold text-stone-700 mb-1" data-i18n="orderAddress">Адрес доставки *</label>
+          <input type="text" id="orderAddress" placeholder="Улица, дом, подъезд, квартира" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-brand-500">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1" data-i18n="paymentMethod">Способ оплаты</label>
+          <select id="orderPayment" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-500">
+            <option value="mbank">📱 MBANK (QR / перевод)</option>
+            <option value="odengi">🟡 О!Деньги (QR / перевод)</option>
+            <option value="megapay">🟢 MegaPay (QR / перевод)</option>
+            <option value="cash">💵 Наличными курьеру</option>
+            <option value="card">💳 Картой при получении</option>
+          </select>
+        </div>
+
+        <!-- Promo Code -->
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">Промокод (например PIALA20)</label>
+          <div class="flex gap-2">
+            <input type="text" id="promoCodeInput" placeholder="Введите промокод" class="flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 uppercase font-mono outline-none focus:border-brand-500">
+            <button type="button" onclick="applyPromoCode()" class="bg-stone-900 text-white px-4 py-2 rounded-xl font-bold hover:bg-stone-800">Применить</button>
+          </div>
+          <div id="promoStatusMsg" class="text-[11px] mt-1 hidden"></div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1" data-i18n="orderComment">Пожелания к заказу</label>
+          <textarea id="orderComment" rows="2" placeholder="Приборы, соус, код домофона..." class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2 outline-none resize-none"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-5 border-t border-stone-200 bg-stone-50 space-y-3">
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between text-stone-600"><span>Сумма блюд:</span><span id="cartSubtotal" class="font-bold">0 сом</span></div>
+        <div id="discountRow" class="hidden flex justify-between text-emerald-700"><span>Скидка по промокоду:</span><span id="cartDiscount" class="font-bold">-0 сом</span></div>
+        <div class="flex justify-between text-sm font-extrabold text-stone-900 pt-1 border-t border-stone-200">
+          <span data-i18n="total">Итого:</span>
+          <span id="cartFinalTotal">0 сом</span>
+        </div>
+      </div>
+      <button onclick="submitOrder()" id="submitOrderBtn" class="w-full bg-gradient-to-r from-brand-600 to-amber-600 text-white py-3.5 rounded-2xl font-bold text-sm shadow-md active:scale-95 transition">
+        <span id="submitOrderBtnText">Оформить заказ в Чайхане</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ORDER SUCCESS MODAL -->
+  <div id="orderSuccessModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl space-y-4">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto"><i class="fa-solid fa-check"></i></div>
+      <div>
+        <span class="text-xs font-bold text-emerald-600 uppercase">Заказ успешно принят!</span>
+        <h3 class="font-serif font-bold text-2xl text-stone-900 mt-1" id="successOrderNumber">Заказ #000</h3>
+        <p class="text-xs text-stone-600 mt-1">Спасибо за заказ! Наш повар уже приступает к приготовлению.</p>
+      </div>
+      <div id="successTelegramBadge" class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900 flex items-center gap-2.5 text-left">
+        <i class="fa-brands fa-telegram text-sky-600 text-2xl"></i>
+        <div class="text-[11px]"><div class="font-bold">Telegram Уведомление</div><span id="successTelegramText"></span></div>
+      </div>
+      <div class="bg-stone-50 rounded-2xl p-4 text-left text-xs space-y-2 border border-stone-200">
+        <div class="flex justify-between"><span class="text-stone-500">Сумма:</span><span id="successTotal" class="font-bold">0 сом</span></div>
+        <div class="flex justify-between"><span class="text-stone-500">Получение:</span><span id="successDelivery" class="font-bold"></span></div>
+        <div class="flex justify-between"><span class="text-stone-500">Телефон:</span><span id="successPhone" class="font-bold"></span></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <a id="successTrackLink" href="/order-status/" class="flex-1 bg-gradient-to-r from-brand-600 to-amber-600 text-white py-3 rounded-2xl font-bold text-sm text-center shadow-sm hover:opacity-95 transition">
+          <i class="fa-solid fa-location-dot mr-1.5"></i> Отследить заказ
+        </a>
+        <button onclick="document.getElementById('orderSuccessModal').classList.add('hidden')" class="flex-1 bg-stone-900 text-white py-3 rounded-2xl font-bold text-sm">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT QR MODAL -->
+  <div id="paymentModal" class="fixed inset-0 z-[60] hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden">
+      <div id="paymentModalHeader" class="p-5 text-white text-center">
+        <div id="paymentModalIcon" class="text-4xl mb-1">📱</div>
+        <h3 class="font-bold text-lg" id="paymentModalTitle">Оплата по QR / переводу</h3>
+        <p class="text-xs opacity-90">Отсканируйте QR-код или переведите по номеру</p>
+      </div>
+      <div class="p-5 space-y-3.5 text-center">
+        <div id="paymentQrContainer" class="hidden bg-white border border-stone-200 rounded-2xl p-3 inline-block mx-auto shadow-xs">
+          <img id="paymentQrImage" src="" alt="QR-код для оплаты" class="w-44 h-44 object-contain mx-auto">
+        </div>
+        <div class="bg-stone-50 border-2 border-dashed border-stone-300 rounded-2xl p-3">
+          <div class="text-[11px] text-stone-500">Номер для перевода</div>
+          <div id="paymentModalNumber" class="font-mono text-lg font-extrabold text-stone-900"></div>
+          <button onclick="copyPaymentNumber()" class="mt-1 text-[11px] text-brand-600 font-semibold"><i class="fa-solid fa-copy"></i> <span id="copyBtnText">Скопировать номер</span></button>
+        </div>
+        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">
+          <span class="text-xs font-semibold text-amber-900">К оплате:</span>
+          <span id="paymentModalAmount" class="text-lg font-extrabold text-amber-700">0 сом</span>
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl px-3 py-2 text-xs text-sky-800">
+          В комментарии укажите: <strong id="paymentModalOrderRef">Заказ #...</strong>
+        </div>
+        <button onclick="document.getElementById('paymentModal').classList.add('hidden')" class="w-full bg-gradient-to-r from-brand-600 to-amber-600 text-white py-3 rounded-2xl font-bold text-sm">✅ Я оплатил(а)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELEGRAM & QR SETTINGS MODAL -->
+  <div id="telegramModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-xl"><i class="fa-brands fa-telegram"></i></div>
+          <div>
+            <h3 class="font-bold text-base text-stone-900">Настройка Telegram и QR-оплаты</h3>
+            <span class="text-xs text-stone-500">Бот для заказов и ваши реквизиты/QR</span>
+          </div>
+        </div>
+        <button onclick="document.getElementById('telegramModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Telegram Bot Token</label>
+          <input type="text" id="tgBotTokenInput" placeholder="123456789:ABC..." class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-mono outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block font-bold text-stone-700 mb-1">Telegram Chat ID</label>
+          <input type="text" id="tgChatIdInput" placeholder="123456789 или @channel" class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 font-mono outline-none focus:border-sky-500">
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="tgActiveCheck" checked class="w-4 h-4 rounded text-sky-600">
+          <label for="tgActiveCheck" class="font-medium text-stone-700">Включить отправку заказов в Telegram</label>
+        </div>
+
+        <div class="pt-2 border-t border-stone-100 space-y-2">
+          <div class="font-bold text-stone-800">💳 Номера и QR-коды для оплаты (MBANK / О!Деньги / MegaPay)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-1.5">
+              <div class="font-bold">📱 MBANK</div>
+              <input type="text" id="tgMbankInput" placeholder="+996..." class="w-full bg-white border rounded-lg px-2 py-1 font-mono text-[11px]">
+              <input type="file" id="tgMbankQrInput" accept="image/*" class="w-full text-[10px]">
+              <img id="tgMbankQrPreview" class="hidden w-16 h-16 object-contain mx-auto rounded border bg-white">
+            </div>
+            <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-1.5">
+              <div class="font-bold">🟡 О!Деньги</div>
+              <input type="text" id="tgOdengiInput" placeholder="+996..." class="w-full bg-white border rounded-lg px-2 py-1 font-mono text-[11px]">
+              <input type="file" id="tgOdengiQrInput" accept="image/*" class="w-full text-[10px]">
+              <img id="tgOdengiQrPreview" class="hidden w-16 h-16 object-contain mx-auto rounded border bg-white">
+            </div>
+            <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-1.5">
+              <div class="font-bold">🟢 MegaPay</div>
+              <input type="text" id="tgMegapayInput" placeholder="+996..." class="w-full bg-white border rounded-lg px-2 py-1 font-mono text-[11px]">
+              <input type="file" id="tgMegapayQrInput" accept="image/*" class="w-full text-[10px]">
+              <img id="tgMegapayQrPreview" class="hidden w-16 h-16 object-contain mx-auto rounded border bg-white">
+            </div>
+          </div>
+        </div>
+        <div id="tgAlertBox" class="hidden p-3 rounded-xl font-semibold"></div>
+      </div>
+
+      <div class="pt-3 border-t border-stone-100 flex justify-between gap-3">
+        <button onclick="testTelegramPing()" class="bg-sky-50 text-sky-700 border border-sky-200 px-4 py-2 rounded-xl font-bold text-xs">Проверить связь</button>
+        <button onclick="saveTelegramSettings()" class="bg-sky-600 text-white px-5 py-2 rounded-xl font-bold text-xs">Сохранить всё</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PAYMENT_NUMBERS = {
+      mbank: '{{ mbank_number|escapejs }}',
+      odengi: '{{ odengi_number|escapejs }}',
+      megapay: '{{ megapay_number|escapejs }}',
+    };
+    window.PAYMENT_QRS = {
+      mbank: '{{ mbank_qr_url|escapejs }}',
+      odengi: '{{ odengi_qr_url|escapejs }}',
+      megapay: '{{ megapay_qr_url|escapejs }}',
+    };
+
+    let cart = JSON.parse(localStorage.getItem('chaykhana_cart') || '[]');
+    let currentDeliveryType = 'delivery';
+    let appliedPromo = null;
+    let currentProductId = null;
+
+    function initCart() {
+      renderCart();
+      checkTelegramStatus();
+    }
+
+    function saveCart() {
+      localStorage.setItem('chaykhana_cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function addToCart(id, title, price, image) {
+      const existing = cart.find(i => i.id === id);
+      if (existing) existing.quantity += 1;
+      else cart.push({ id, title, price: parseFloat(price), image, quantity: 1 });
+      saveCart();
+      openCartDrawer();
+    }
+
+    function updateQty(id, delta) {
+      const idx = cart.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      cart[idx].quantity += delta;
+      if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+      saveCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartItemsContainer');
+      const form = document.getElementById('checkoutFormContainer');
+      const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
+      const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+
+      let discount = 0;
+      if (appliedPromo && subtotal >= (appliedPromo.min_order_amount || 0)) {
+        discount = appliedPromo.discount_type === 'percent'
+          ? Math.round(subtotal * appliedPromo.discount_value / 100)
+          : Math.min(subtotal, appliedPromo.discount_value);
+      }
+      const finalTotal = Math.max(0, subtotal - discount);
+
+      document.getElementById('cartCountBadge').innerText = totalItems;
+      document.getElementById('cartTotalHeader').innerText = Math.round(finalTotal) + ' сом';
+      document.getElementById('cartSubtotal').innerText = Math.round(subtotal) + ' сом';
+      document.getElementById('cartFinalTotal').innerText = Math.round(finalTotal) + ' сом';
+
+      if (discount > 0) {
+        document.getElementById('discountRow').classList.remove('hidden');
+        document.getElementById('cartDiscount').innerText = '-' + Math.round(discount) + ' сом';
+      } else {
+        document.getElementById('discountRow').classList.add('hidden');
+      }
+
+      if (cart.length === 0) {
+        form.classList.add('hidden');
+        container.innerHTML = '<div class="text-center py-12 text-stone-400 text-sm">Корзина пуста. Выберите блюда из меню!</div>';
+        return;
+      }
+
+      form.classList.remove('hidden');
+      container.innerHTML = cart.map(i => `
+        <div class="flex items-center gap-3 bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
+          <img src="${i.image}" class="w-14 h-14 rounded-xl object-cover">
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-xs text-stone-900 truncate">${i.title}</div>
+            <div class="text-xs text-brand-600 font-bold mt-0.5">${Math.round(i.price)} сом</div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl px-2 py-1">
+            <button onclick="updateQty(${i.id}, -1)" class="w-5 h-5 text-xs font-bold text-stone-600">−</button>
+            <span class="text-xs font-bold w-4 text-center">${i.quantity}</span>
+            <button onclick="updateQty(${i.id}, 1)" class="w-5 h-5 text-xs font-bold text-stone-600">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openCartDrawer() {
+      document.getElementById('cartOverlay').classList.remove('hidden');
+      document.getElementById('cartDrawer').classList.remove('translate-x-full');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cartOverlay').classList.add('hidden');
+      document.getElementById('cartDrawer').classList.add('translate-x-full');
+    }
+
+    function setDeliveryType(type) {
+      currentDeliveryType = type;
+      const dBtn = document.getElementById('deliveryBtn');
+      const pBtn = document.getElementById('pickupBtn');
+      const addrBox = document.getElementById('addressFieldContainer');
+      if (type === 'delivery') {
+        dBtn.className = 'py-2 rounded-lg font-bold bg-white text-stone-900 shadow-xs';
+        pBtn.className = 'py-2 rounded-lg font-bold text-stone-600';
+        addrBox.classList.remove('hidden');
+      } else {
+        pBtn.className = 'py-2 rounded-lg font-bold bg-white text-stone-900 shadow-xs';
+        dBtn.className = 'py-2 rounded-lg font-bold text-stone-600';
+        addrBox.classList.add('hidden');
+      }
+    }
+
+    function getCsrfToken() {
+      const m = document.cookie.match(/csrftoken=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '{{ csrf_token }}';
+    }
+
+    async function applyPromoCode() {
+      const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
+      const msgEl = document.getElementById('promoStatusMsg');
+      const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      if (!code) return;
+
+      const res = await fetch('/api/v1/promo/check/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ code, amount: subtotal })
+      });
+      const data = await res.json();
+      msgEl.classList.remove('hidden');
+      if (data.valid) {
+        appliedPromo = data;
+        msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-600';
+        msgEl.innerText = '✅ ' + data.message;
+        renderCart();
+      } else {
+        appliedPromo = null;
+        msgEl.className = 'text-[11px] mt-1 font-bold text-red-500';
+        msgEl.innerText = '❌ ' + (data.message || 'Неверный промокод');
+        renderCart();
+      }
+    }
+
+    async function submitOrder() {
+      if (cart.length === 0) return;
+      const name = document.getElementById('orderName').value.trim();
+      const phone = document.getElementById('orderPhone').value.trim();
+      const tgUser = document.getElementById('orderTelegram').value.trim();
+      const address = document.getElementById('orderAddress').value.trim();
+      const payment = document.getElementById('orderPayment').value;
+      const comment = document.getElementById('orderComment').value.trim();
+
+      if (!name) return alert('Укажите ваше имя.');
+      if (!phone || phone.replace(/\D/g, '').length < 9) return alert('Укажите телефон (например +996 700 123 456).');
+      if (currentDeliveryType === 'delivery' && !address) return alert('Укажите адрес доставки.');
+
+      const btn = document.getElementById('submitOrderBtn');
+      const txt = document.getElementById('submitOrderBtnText');
+      btn.disabled = true;
+      txt.innerText = 'Отправка заказа...';
+
+      try {
+        const resp = await fetch('/api/v1/orders/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+          body: JSON.stringify({
+            customer_name: name,
+            customer_phone: phone,
+            customer_telegram: tgUser,
+            delivery_type: currentDeliveryType,
+            delivery_address: currentDeliveryType === 'delivery' ? address : 'Самовывоз из чайханы',
+            payment_method: payment,
+            promo_code: appliedPromo ? appliedPromo.code : '',
+            comment: comment,
+            raw_items: cart.map(i => ({ product_id: i.id, title: i.title, price: i.price, quantity: i.quantity }))
+          })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          closeCartDrawer();
+          cart = [];
+          appliedPromo = null;
+          saveCart();
+          showSuccessModal(data);
+        } else {
+          alert('Ошибка: ' + JSON.stringify(data));
+        }
+      } catch (e) {
+        alert('Ошибка связи: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        txt.innerText = 'Оформить заказ в Чайхане';
+      }
+    }
+
+    function showSuccessModal(order) {
+      document.getElementById('successOrderNumber').innerText = `Заказ #${order.id}`;
+      document.getElementById('successTrackLink').href = `/order-status/?q=${order.id}`;
+      document.getElementById('successTotal').innerText = `${Math.round(order.total_price)} сом`;
+      document.getElementById('successDelivery').innerText = order.delivery_type_display || 'Доставка';
+      document.getElementById('successPhone').innerText = order.customer_phone;
+      document.getElementById('successTelegramText').innerText = order.telegram_sent
+        ? 'Заказ доставлен администратору в Telegram!'
+        : (order.telegram_error || 'Заказ сохранён в базе данных.');
+      document.getElementById('orderSuccessModal').classList.remove('hidden');
+
+      if (['mbank', 'odengi', 'megapay'].includes(order.payment_method)) {
+        setTimeout(() => showPaymentModal(order.payment_method, order.id, order.total_price), 700);
+      }
+    }
+
+    const PAYMENT_INFO = {
+      mbank: { title: 'Оплата через MBANK', icon: '📱', bg: 'bg-gradient-to-br from-blue-600 to-blue-700' },
+      odengi: { title: 'Оплата через О!Деньги', icon: '🟡', bg: 'bg-gradient-to-br from-yellow-500 to-amber-600' },
+      megapay: { title: 'Оплата через MegaPay', icon: '🟢', bg: 'bg-gradient-to-br from-green-600 to-emerald-700' },
+    };
+
+    function showPaymentModal(method, orderId, amount) {
+      const info = PAYMENT_INFO[method];
+      if (!info) return;
+      document.getElementById('paymentModalHeader').className = info.bg + ' p-5 text-white text-center';
+      document.getElementById('paymentModalIcon').innerText = info.icon;
+      document.getElementById('paymentModalTitle').innerText = info.title;
+      document.getElementById('paymentModalNumber').innerText = window.PAYMENT_NUMBERS[method] || '+996 700 555-777';
+      document.getElementById('paymentModalAmount').innerText = Math.round(amount) + ' сом';
+      document.getElementById('paymentModalOrderRef').innerText = 'Заказ #' + orderId;
+
+      const qrUrl = window.PAYMENT_QRS[method];
+      const qrBox = document.getElementById('paymentQrContainer');
+      if (qrUrl) {
+        document.getElementById('paymentQrImage').src = qrUrl;
+        qrBox.classList.remove('hidden');
+      } else {
+        qrBox.classList.add('hidden');
+      }
+      document.getElementById('paymentModal').classList.remove('hidden');
+    }
+
+    function copyPaymentNumber() {
+      navigator.clipboard.writeText(document.getElementById('paymentModalNumber').innerText);
+      document.getElementById('copyBtnText').innerText = '✅ Скопировано!';
+      setTimeout(() => document.getElementById('copyBtnText').innerText = 'Скопировать номер', 2000);
+    }
+
+    // Filter & Search
+    function filterCategory(catId, btn) {
+      document.querySelectorAll('.category-btn').forEach(b => {
+        b.className = 'category-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center gap-2';
+      });
+      btn.className = 'category-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap bg-stone-900 text-white shadow-sm flex items-center gap-2';
+
+      let count = 0;
+      document.querySelectorAll('.product-card').forEach(card => {
+        const show = catId === 'all' || card.dataset.category === String(catId);
+        card.classList.toggle('hidden', !show);
+        if (show) count++;
+      });
+      document.getElementById('visibleCountBadge').innerText = count + ' блюд';
+    }
+
+    function handleSearch(query) {
+      const q = query.trim().toLowerCase();
+      document.getElementById('clearSearchBtn')?.classList.toggle('hidden', !q);
+      let count = 0;
+      document.querySelectorAll('.product-card').forEach(card => {
+        const match = !q || card.dataset.title.includes(q) || card.dataset.desc.includes(q);
+        card.classList.toggle('hidden', !match);
+        if (match) count++;
+      });
+      document.getElementById('visibleCountBadge').innerText = count + ' блюд';
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleSearch('');
+    }
+
+    // Product Modal & Reviews
+    async function openProductModal(id) {
+      currentProductId = id;
+      const res = await fetch(`/api/v1/products/${id}/`);
+      const p = await res.json();
+      document.getElementById('pmImage').src = p.display_image || p.image_url || '';
+      document.getElementById('pmTitle').innerText = p.title;
+      document.getElementById('pmDesc').innerText = p.description;
+      document.getElementById('pmPrice').innerText = Math.round(p.price) + ' сом';
+      document.getElementById('pmAddBtn').onclick = () => {
+        addToCart(p.id, p.title, p.price, p.display_image || p.image_url);
+        closeProductModal();
+      };
+
+      const revRes = await fetch(`/api/v1/products-reviews/`);
+      const allProds = await revRes.json();
+      const prodWithRevs = allProds.find(x => x.id === id);
+      const list = document.getElementById('pmReviewsList');
+      if (prodWithRevs && prodWithRevs.reviews && prodWithRevs.reviews.length) {
+        list.innerHTML = prodWithRevs.reviews.map(r => `
+          <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 text-xs">
+            <div class="flex justify-between font-bold"><span>${r.author_name}</span><span class="text-amber-500">${'★'.repeat(r.stars)}</span></div>
+            <p class="text-stone-600 mt-1">${r.text}</p>
+          </div>
+        `).join('');
+      } else {
+        list.innerHTML = '<div class="text-xs text-stone-400">Пока нет отзывов</div>';
+      }
+      document.getElementById('productModal').classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('productModal').classList.add('hidden');
+    }
+
+    async function submitReview() {
+      if (!currentProductId) return;
+      const author = document.getElementById('revAuthor').value.trim() || 'Гость';
+      const stars = parseInt(document.getElementById('revStars').value);
+      const text = document.getElementById('revText').value.trim();
+      if (!text) return alert('Напишите текст отзыва!');
+
+      const res = await fetch('/api/v1/reviews/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({ product: currentProductId, author_name: author, stars, text })
+      });
+      if (res.ok) {
+        document.getElementById('revText').value = '';
+        openProductModal(currentProductId);
+      }
+    }
+
+    // Telegram & QR Settings
+    async function checkTelegramStatus() {
+      try {
+        const res = await fetch('/api/v1/telegram/config/');
+        const data = await res.json();
+        const dot = document.getElementById('tgStatusDot');
+        const ping = document.getElementById('tgPingAnim');
+        const footerStatus = document.getElementById('footerTgStatus');
+        if (data.is_configured) {
+          dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+          ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+          footerStatus.innerText = 'Бот активен';
+        } else {
+          dot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500';
+          ping.className = 'hidden';
+          footerStatus.innerText = 'Не настроен';
+        }
+      } catch (e) {}
+    }
+
+    async function openTelegramModal() {
+      document.getElementById('tgAlertBox').classList.add('hidden');
+      try {
+        const res = await fetch('/api/v1/telegram/config/');
+        const d = await res.json();
+        document.getElementById('tgBotTokenInput').value = d.bot_token || '';
+        document.getElementById('tgChatIdInput').value = d.chat_id || '';
+        document.getElementById('tgActiveCheck').checked = d.is_active;
+        document.getElementById('tgMbankInput').value = d.mbank_number || '';
+        document.getElementById('tgOdengiInput').value = d.odengi_number || '';
+        document.getElementById('tgMegapayInput').value = d.megapay_number || '';
+        [['tgMbankQrPreview', d.mbank_qr_url], ['tgOdengiQrPreview', d.odengi_qr_url], ['tgMegapayQrPreview', d.megapay_qr_url]].forEach(([id, url]) => {
+          const img = document.getElementById(id);
+          if (url) { img.src = url; img.classList.remove('hidden'); }
+        });
+      } catch (e) {}
+      document.getElementById('telegramModal').classList.remove('hidden');
+    }
+
+    async function saveTelegramSettings() {
+      const fd = new FormData();
+      fd.append('bot_token', document.getElementById('tgBotTokenInput').value.trim());
+      fd.append('chat_id', document.getElementById('tgChatIdInput').value.trim());
+      fd.append('is_active', document.getElementById('tgActiveCheck').checked);
+      fd.append('mbank_number', document.getElementById('tgMbankInput').value.trim());
+      fd.append('odengi_number', document.getElementById('tgOdengiInput').value.trim());
+      fd.append('megapay_number', document.getElementById('tgMegapayInput').value.trim());
+
+      const fM = document.getElementById('tgMbankQrInput').files[0];
+      const fO = document.getElementById('tgOdengiQrInput').files[0];
+      const fP = document.getElementById('tgMegapayQrInput').files[0];
+      if (fM) fd.append('mbank_qr', fM);
+      if (fO) fd.append('odengi_qr', fO);
+      if (fP) fd.append('megapay_qr', fP);
+
+      const alertBox = document.getElementById('tgAlertBox');
+      const res = await fetch('/api/v1/telegram/config/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: fd
+      });
+      const data = await res.json();
+      alertBox.classList.remove('hidden');
+      if (res.ok) {
+        alertBox.className = 'p-3 rounded-xl font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        alertBox.innerText = data.test_success ? 'Настройки и QR сохранены! Тест-сообщение отправлено.' : 'Настройки и QR сохранены!';
+        if (data.mbank_qr_url) window.PAYMENT_QRS.mbank = data.mbank_qr_url;
+        if (data.odengi_qr_url) window.PAYMENT_QRS.odengi = data.odengi_qr_url;
+        if (data.megapay_qr_url) window.PAYMENT_QRS.megapay = data.megapay_qr_url;
+        window.PAYMENT_NUMBERS.mbank = document.getElementById('tgMbankInput').value.trim() || window.PAYMENT_NUMBERS.mbank;
+        window.PAYMENT_NUMBERS.odengi = document.getElementById('tgOdengiInput').value.trim() || window.PAYMENT_NUMBERS.odengi;
+        window.PAYMENT_NUMBERS.megapay = document.getElementById('tgMegapayInput').value.trim() || window.PAYMENT_NUMBERS.megapay;
+        checkTelegramStatus();
+      } else {
+        alertBox.className = 'p-3 rounded-xl font-semibold bg-red-50 text-red-800 border border-red-200';
+        alertBox.innerText = 'Ошибка: ' + JSON.stringify(data);
+      }
+    }
+
+    async function testTelegramPing() {
+      const alertBox = document.getElementById('tgAlertBox');
+      alertBox.classList.remove('hidden');
+      alertBox.className = 'p-3 rounded-xl font-semibold bg-sky-50 text-sky-800';
+      alertBox.innerText = 'Отправка тестового сообщения...';
+      const res = await fetch('/api/v1/telegram/test/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: JSON.stringify({
+          bot_token: document.getElementById('tgBotTokenInput').value.trim(),
+          chat_id: document.getElementById('tgChatIdInput').value.trim(),
+        })
+      });
+      const d = await res.json();
+      alertBox.className = res.ok ? 'p-3 rounded-xl font-semibold bg-emerald-50 text-emerald-800' : 'p-3 rounded-xl font-semibold bg-red-50 text-red-800';
+      alertBox.innerText = d.message || d.error;
+    }
+
+    // Language Switcher RU / KY
+    const I18N = {
+      ru: {
+        allDishes: 'Все блюда', cart: 'Корзина', orderName: 'Ваше имя *',
+        orderPhone: 'Телефон (Кыргызстан) *', orderAddress: 'Адрес доставки *',
+        orderComment: 'Пожелания к заказу', paymentMethod: 'Способ оплаты',
+        delivery: 'Доставка', pickup: 'Самовывоз', total: 'Итого:',
+      },
+      ky: {
+        allDishes: 'Бардык тамактар', cart: 'Себет', orderName: 'Атыңыз *',
+        orderPhone: 'Телефон (Кыргызстан) *', orderAddress: 'Жеткирүү дареги *',
+        orderComment: 'Каалоолоруңуз', paymentMethod: 'Төлөм ыкмасы',
+        delivery: 'Жеткирүү', pickup: 'Өзү алып кетүү', total: 'Жалпы:',
+      }
+    };
+    let currentLang = localStorage.getItem('chaykhana_lang') || 'ru';
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('chaykhana_lang', lang);
+      document.getElementById('langFlag').innerText = lang === 'ru' ? '🇷🇺' : '🇰🇬';
+      document.getElementById('langLabel').innerText = lang === 'ru' ? 'RU' : 'KY';
+      const t = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k]) el.innerText = t[k];
+      });
+    }
+    function toggleLanguage() { applyLanguage(currentLang === 'ru' ? 'ky' : 'ru'); }
+
+    document.addEventListener('DOMContentLoaded', () => { initCart(); applyLanguage(currentLang); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Экран курьера — Чайхана «Пиала»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f5f0eb; font-family: 'Plus Jakarta Sans', sans-serif; color: #1c1917; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-stone-900 text-white px-4 py-3.5 sticky top-0 z-20 shadow-md">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-600 flex items-center justify-center text-white">
+          <i class="fa-solid fa-motorcycle text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight">Доставка для курьеров</h1>
+          <div class="text-[11px] text-stone-400" id="courierSync">Обновление каждые 10 сек</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="loadCourierOrders()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+        <a href="/dashboard/" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-200 transition">
+          Панель
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-4">
+    <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-stone-200 shadow-sm">
+      <button onclick="switchTab('active')" id="tabActive" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-900 text-white transition">
+        Активные доставки (<span id="activeCount">0</span>)
+      </button>
+      <button onclick="switchTab('done')" id="tabDone" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:bg-stone-100 transition">
+        Доставлено сегодня (<span id="doneCount">0</span>)
+      </button>
+    </div>
+
+    <div id="courierList" class="space-y-4">
+      <div class="bg-white rounded-3xl p-10 text-center text-stone-400 border border-stone-200">Загрузка доставок...</div>
+    </div>
+  </main>
+
+<script>
+  let currentTab = 'active';
+  let allDeliveryOrders = [];
+
+  function getCsrfToken() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '{{ csrf_token }}';
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tabActive').className = tab === 'active'
+      ? 'flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-900 text-white transition'
+      : 'flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:bg-stone-100 transition';
+    document.getElementById('tabDone').className = tab === 'done'
+      ? 'flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-900 text-white transition'
+      : 'flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:bg-stone-100 transition';
+    renderCourierList();
+  }
+
+  async function loadCourierOrders() {
+    try {
+      const resp = await fetch('/api/v1/orders/');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const raw = Array.isArray(data) ? data : (data.results || []);
+      allDeliveryOrders = raw.filter(o => o.delivery_type === 'delivery');
+
+      document.getElementById('courierSync').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU');
+      renderCourierList();
+    } catch (e) {}
+  }
+
+  function renderCourierList() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const activeOrders = allDeliveryOrders.filter(o => ['confirmed', 'cooking', 'delivering'].includes(o.status));
+    const doneOrders = allDeliveryOrders.filter(o => o.status === 'completed' && (o.created_at || '').startsWith(todayStr));
+
+    document.getElementById('activeCount').textContent = activeOrders.length;
+    document.getElementById('doneCount').textContent = doneOrders.length;
+
+    const list = currentTab === 'active' ? activeOrders : doneOrders;
+    const container = document.getElementById('courierList');
+
+    if (!list.length) {
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl p-10 text-center border border-stone-200 shadow-sm">
+          <i class="fa-solid fa-box-open text-3xl text-stone-300 mb-2"></i>
+          <div class="font-bold text-stone-700">${currentTab === 'active' ? 'Нет активных доставок' : 'Сегодня ещё нет завершённых доставок'}</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = list.map(order => {
+      const isDelivering = order.status === 'delivering';
+      const isCompleted = order.status === 'completed';
+      const statusBadge = {
+        confirmed: { text: '🔵 Принят', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+        cooking: { text: '👨‍🍳 Готовится на кухне', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+        delivering: { text: '🚗 В пути к клиенту', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        completed: { text: '✅ Доставлен', cls: 'bg-stone-100 text-stone-700 border-stone-200' },
+      }[order.status] || { text: order.status, cls: 'bg-stone-100 text-stone-700' };
+
+      const cashOnDelivery = ['cash', 'card'].includes(order.payment_method);
+      const cleanPhone = String(order.customer_phone || '').replace(/[^\d+]/g, '');
+
+      const itemsSummary = (order.items || [])
+        .map(i => `${escapeHtml(i.product_title)} × ${Number(i.quantity)}`)
+        .join(', ');
+
+      return `
+        <article class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg font-extrabold text-stone-900">Заказ #${Number(order.id)}</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${statusBadge.cls}">${statusBadge.text}</span>
+            </div>
+            <div class="text-base font-extrabold text-stone-900">${Math.round(order.total_price)} сом</div>
+          </div>
+
+          <div class="p-5 space-y-3 text-sm">
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-location-dot text-red-500 mt-1"></i>
+              <div>
+                <div class="text-[11px] font-bold text-stone-400 uppercase">Адрес доставки</div>
+                <div class="font-bold text-stone-900 text-base">${escapeHtml(order.delivery_address || 'Не указан')}</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-stone-50 rounded-2xl p-3.5 border border-stone-200/80">
+              <div>
+                <div class="text-xs text-stone-500">Клиент</div>
+                <div class="font-bold text-stone-900">${escapeHtml(order.customer_name)}</div>
+                <div class="text-xs text-stone-600">${escapeHtml(order.customer_phone)}</div>
+              </div>
+              ${cleanPhone ? `
+                <a href="tel:${escapeHtml(cleanPhone)}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition">
+                  <i class="fa-solid fa-phone"></i> Позвонить
+                </a>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-stone-600">Оплата: <strong class="text-stone-900">${escapeHtml(order.payment_method_display)}</strong></span>
+              ${cashOnDelivery ? '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold">Принять оплату при вручении</span>' : '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">Перевод / QR</span>'}
+            </div>
+
+            <div class="text-xs text-stone-600 bg-stone-50 rounded-xl p-3 border border-stone-100">
+              <span class="font-bold text-stone-800">Состав:</span> ${itemsSummary || '—'}
+            </div>
+
+            ${order.comment ? `
+              <div class="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3">
+                <strong>Комментарий:</strong> ${escapeHtml(order.comment)}
+              </div>
+            ` : ''}
+          </div>
+
+          ${!isCompleted ? `
+            <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-100 flex gap-2.5">
+              ${!isDelivering ? `
+                <button onclick="setCourierStatus(${order.id}, 'delivering')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl font-bold text-sm transition shadow-sm">
+                  🚗 Забрал заказ, в пути
+                </button>
+              ` : `
+                <button onclick="setCourierStatus(${order.id}, 'completed')" class="flex-1 bg-stone-900 hover:bg-stone-800 text-white py-3 rounded-2xl font-bold text-sm transition shadow-sm">
+                  ✅ Заказ доставлен
+                </button>
+              `}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function setCourierStatus(orderId, newStatus) {
+    try {
+      const resp = await fetch(`/api/v1/orders/${orderId}/status/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (resp.ok) {
+        loadCourierOrders();
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadCourierOrders();
+    setInterval(loadCourierOrders, 10000);
+  });
+</script>
+</body>
+</html>

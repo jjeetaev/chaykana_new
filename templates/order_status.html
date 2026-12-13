@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Отслеживание заказа — Чайхана «Пиала»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'serif'],
+          },
+          colors: {
+            brand: { 50: '#fff8f3', 100: '#ffedd6', 500: '#eb7121', 600: '#d95314', 700: '#b43b12' },
+            dark: { 900: '#1a130e' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #faf7f2; font-family: 'Plus Jakarta Sans', sans-serif; color: #1c1917; }
+    .pulse-dot { animation: pulseRing 1.8s infinite; }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(217, 83, 20, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(217, 83, 20, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 83, 20, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-white/95 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-600 to-amber-700 flex items-center justify-center text-white shadow-md">
+          <i class="fa-solid fa-mug-hot"></i>
+        </div>
+        <div>
+          <div class="font-serif font-bold text-xl leading-none text-stone-900">Чайхана «Пиала»</div>
+          <div class="text-[11px] text-stone-500 font-medium">Отслеживание заказа</div>
+        </div>
+      </a>
+      <a href="/" class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-stone-200 hover:border-brand-500 bg-white text-stone-700 text-xs sm:text-sm font-semibold transition shadow-sm">
+        <i class="fa-solid fa-arrow-left text-brand-600"></i>
+        <span>Вернуться в меню</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 sm:py-10 space-y-6">
+    <section class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8">
+      <div class="text-center max-w-xl mx-auto space-y-2 mb-6">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold border border-brand-100">
+          <i class="fa-solid fa-satellite-dish"></i> Статус в реальном времени
+        </span>
+        <h1 class="font-serif font-bold text-3xl sm:text-4xl text-stone-900">Где мой заказ?</h1>
+        <p class="text-sm text-stone-500">Введите номер заказа (например, <span class="font-semibold text-stone-700">1</span>) или номер телефона, указанный при оформлении.</p>
+      </div>
+
+      <form id="trackForm" onsubmit="handleSearchSubmit(event)" class="max-w-xl mx-auto flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"></i>
+          <input
+            type="text"
+            id="trackInput"
+            value="{{ initial_query|escape }}"
+            placeholder="Номер заказа (#12) или телефон (+996...)"
+            class="w-full bg-stone-50 focus:bg-white border border-stone-200 focus:border-brand-500 rounded-2xl pl-11 pr-4 py-3.5 text-sm font-medium outline-none transition"
+            required
+          >
+        </div>
+        <button type="submit" class="bg-gradient-to-r from-brand-600 to-amber-600 hover:from-brand-500 hover:to-amber-500 text-white px-6 py-3.5 rounded-2xl font-bold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-location-crosshairs"></i>
+          <span>Проверить</span>
+        </button>
+      </form>
+    </section>
+
+    <div id="trackError" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-sm font-semibold flex items-center gap-3">
+      <i class="fa-solid fa-circle-exclamation text-lg"></i>
+      <span id="trackErrorText"></span>
+    </div>
+
+    <div id="trackLoading" class="hidden bg-white rounded-3xl border border-stone-200 p-8 text-center text-stone-500 text-sm">
+      <i class="fa-solid fa-spinner fa-spin text-2xl text-brand-600 mb-2"></i>
+      <div>Ищем информацию по заказу...</div>
+    </div>
+
+    <div id="ordersResult" class="space-y-6"></div>
+  </main>
+
+  <footer class="py-6 text-center text-xs text-stone-400">
+    Чайхана «Пиала» — статус обновляется автоматически каждые 10 секунд
+  </footer>
+
+<script>
+  const STEPS = [
+    { key: 'new', label: 'Новый', desc: 'Заказ получен', icon: 'fa-receipt' },
+    { key: 'confirmed', label: 'Принят', desc: 'Подтверждён оператором', icon: 'fa-check' },
+    { key: 'cooking', label: 'Готовится', desc: 'На кухне у повара', icon: 'fa-fire-burner' },
+    { key: 'delivering', label: 'В пути', desc: 'Передан курьеру', icon: 'fa-motorcycle' },
+    { key: 'completed', label: 'Выполнен', desc: 'Приятного аппетита!', icon: 'fa-flag-checkered' },
+  ];
+
+  let currentQuery = '';
+  let refreshTimer = null;
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleString('ru-RU', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function handleSearchSubmit(e) {
+    e.preventDefault();
+    const val = document.getElementById('trackInput').value.trim();
+    if (!val) return;
+    currentQuery = val;
+    const url = new URL(window.location.href);
+    url.searchParams.set('q', val);
+    window.history.replaceState({}, '', url);
+    fetchOrderStatus(val, false);
+  }
+
+  async function fetchOrderStatus(query, silent = false) {
+    const errBox = document.getElementById('trackError');
+    const errText = document.getElementById('trackErrorText');
+    const loadingBox = document.getElementById('trackLoading');
+    const resultBox = document.getElementById('ordersResult');
+
+    if (!silent) {
+      errBox.classList.add('hidden');
+      loadingBox.classList.remove('hidden');
+    }
+
+    try {
+      const resp = await fetch(`/api/v1/orders/track/?q=${encodeURIComponent(query)}`);
+      const data = await resp.json();
+      loadingBox.classList.add('hidden');
+
+      if (!resp.ok) {
+        if (!silent) {
+          resultBox.innerHTML = '';
+          errText.textContent = data.error || 'Не удалось найти заказ.';
+          errBox.classList.remove('hidden');
+          stopAutoRefresh();
+        }
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      renderOrders(data.orders || []);
+      startAutoRefresh();
+    } catch (err) {
+      loadingBox.classList.add('hidden');
+      if (!silent) {
+        errText.textContent = 'Ошибка соединения с сервером. Попробуйте ещё раз.';
+        errBox.classList.remove('hidden');
+      }
+    }
+  }
+
+  function renderOrders(orders) {
+    const container = document.getElementById('ordersResult');
+    if (!orders.length) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = orders.map(order => {
+      const isCancelled = order.status === 'cancelled';
+      const activeIdx = STEPS.findIndex(s => s.key === order.status);
+
+      const stepsHtml = isCancelled
+        ? `<div class="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-3 text-red-700">
+             <i class="fa-solid fa-ban text-xl"></i>
+             <div>
+               <div class="font-bold text-sm">Заказ отменён</div>
+               <div class="text-xs text-red-600">Если у вас есть вопросы, пожалуйста, свяжитесь с администратором чайханы.</div>
+             </div>
+           </div>`
+        : `<div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+             ${STEPS.map((step, idx) => {
+               const done = activeIdx > idx || (activeIdx === STEPS.length - 1 && idx === activeIdx);
+               const current = activeIdx === idx && order.status !== 'completed';
+               const boxCls = done
+                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                 : current
+                   ? 'bg-brand-50 border-brand-500 text-brand-700 shadow-sm'
+                   : 'bg-stone-50 border-stone-200 text-stone-400';
+               const iconCls = done
+                 ? 'bg-emerald-600 text-white'
+                 : current
+                   ? 'bg-brand-600 text-white pulse-dot'
+                   : 'bg-stone-200 text-stone-500';
+               return `
+                 <div class="rounded-2xl border p-3.5 transition ${boxCls}">
+                   <div class="w-9 h-9 rounded-xl flex items-center justify-center text-sm mb-2.5 ${iconCls}">
+                     <i class="fa-solid ${done ? 'fa-check' : step.icon}"></i>
+                   </div>
+                   <div class="font-bold text-xs">${escapeHtml(step.label)}</div>
+                   <div class="text-[11px] opacity-80 mt-0.5">${escapeHtml(step.desc)}</div>
+                 </div>
+               `;
+             }).join('')}
+           </div>`;
+
+      const itemsHtml = (order.items || []).map(item => `
+        <div class="flex items-center justify-between py-2 border-b border-stone-100 last:border-b-0 text-sm">
+          <div>
+            <span class="font-semibold text-stone-800">${escapeHtml(item.product_title)}</span>
+            <span class="text-stone-400 text-xs ml-1.5">× ${Number(item.quantity)}</span>
+          </div>
+          <div class="font-bold text-stone-900">${Math.round(item.subtotal)} сом</div>
+        </div>
+      `).join('');
+
+      return `
+        <article class="bg-white rounded-3xl border border-stone-200/90 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-dark-900 to-stone-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-amber-300 font-bold uppercase tracking-wider">Заказ #${Number(order.id)}</div>
+              <div class="font-bold text-lg">${escapeHtml(order.customer_name)}</div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3.5 py-1.5 rounded-full text-xs font-bold ${isCancelled ? 'bg-red-500/20 text-red-200 border border-red-400/40' : 'bg-white/15 text-white'}">
+                ${escapeHtml(order.status_display)}
+              </span>
+              <button onclick="fetchOrderStatus(currentQuery, false)" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition" title="Обновить сейчас">
+                <i class="fa-solid fa-rotate-right text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-6">
+            ${stepsHtml}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+              <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 space-y-2 text-xs">
+                <div class="font-bold text-stone-900 text-sm mb-2">Детали заказа</div>
+                <div class="flex justify-between gap-2"><span class="text-stone-500">Создан:</span><span class="font-semibold text-stone-800">${escapeHtml(formatTime(order.created_at))}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-stone-500">Обновлён:</span><span class="font-semibold text-stone-800">${escapeHtml(formatTime(order.updated_at))}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-stone-500">Получение:</span><span class="font-semibold text-stone-800">${escapeHtml(order.delivery_type_display)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-stone-500">Оплата:</span><span class="font-semibold text-stone-800">${escapeHtml(order.payment_method_display)}</span></div>
+                ${order.discount_amount > 0 ? `<div class="flex justify-between gap-2 text-emerald-700"><span>Скидка (${escapeHtml(order.promo_code)}):</span><span class="font-bold">-${Math.round(order.discount_amount)} сом</span></div>` : ''}
+                <div class="flex justify-between gap-2 pt-2 border-t border-stone-200 text-sm">
+                  <span class="font-bold text-stone-900">Итого:</span>
+                  <span class="font-extrabold text-brand-700">${Math.round(order.total_price)} сом</span>
+                </div>
+              </div>
+
+              <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200/80">
+                <div class="font-bold text-stone-900 text-sm mb-2">Состав заказа</div>
+                <div>${itemsHtml || '<div class="text-xs text-stone-400">Позиции не указаны</div>'}</div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function startAutoRefresh() {
+    stopAutoRefresh();
+    refreshTimer = setInterval(() => {
+      if (currentQuery) fetchOrderStatus(currentQuery, true);
+    }, 10000);
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const initial = document.getElementById('trackInput').value.trim();
+    if (initial) {
+      currentQuery = initial;
+      fetchOrderStatus(initial, false);
+    }
+  });
+</script>
+</body>
+</html>

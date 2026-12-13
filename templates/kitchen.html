@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Экран кухни (KDS) — Чайхана «Пиала»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #14110f; color: #f5f5f4; font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-stone-900 border-b border-stone-800 px-4 sm:px-6 py-3.5 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-600 flex items-center justify-center text-white shadow-lg">
+          <i class="fa-solid fa-fire-burner text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg sm:text-xl text-white leading-tight">Экран кухни — Чайхана «Пиала»</h1>
+          <div class="text-xs text-stone-400 flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="lastSync">Обновление каждые 10 сек</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="bg-stone-800 border border-stone-700 px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400">
+          В очереди: <span id="activeQueueCount" class="text-white text-sm ml-1">0</span>
+        </div>
+        <button onclick="toggleSound()" id="soundBtn" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-bold text-stone-200 transition">
+          <i class="fa-solid fa-volume-high mr-1.5 text-amber-400"></i> Звук: ВКЛ
+        </button>
+        <button onclick="loadKitchenOrders()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition">
+          <i class="fa-solid fa-rotate-right mr-1"></i> Обновить
+        </button>
+        <a href="/dashboard/" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-bold text-stone-300 transition">
+          <i class="fa-solid fa-gauge-high mr-1"></i> Панель
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
+    <div id="kitchenGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div class="col-span-full text-center py-16 text-stone-500">Загрузка заказов...</div>
+    </div>
+  </main>
+
+<script>
+  let soundEnabled = true;
+  let knownIds = new Set();
+  let firstLoad = true;
+
+  function getCsrfToken() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '{{ csrf_token }}';
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('soundBtn');
+    btn.innerHTML = soundEnabled
+      ? '<i class="fa-solid fa-volume-high mr-1.5 text-amber-400"></i> Звук: ВКЛ'
+      : '<i class="fa-solid fa-volume-xmark mr-1.5 text-stone-500"></i> Звук: ВЫКЛ';
+  }
+
+  function playBeep() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  }
+
+  function minutesAgo(iso) {
+    const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+    if (diff === 0) return 'только что';
+    return `${diff} мин назад`;
+  }
+
+  async function loadKitchenOrders() {
+    try {
+      const resp = await fetch('/api/v1/orders/');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const orders = (Array.isArray(data) ? data : (data.results || []))
+        .filter(o => ['new', 'confirmed', 'cooking'].includes(o.status))
+        .sort((a, b) => a.id - b.id);
+
+      if (!firstLoad) {
+        const hasNew = orders.some(o => !knownIds.has(o.id) && o.status === 'new');
+        if (hasNew) playBeep();
+      }
+      knownIds = new Set(orders.map(o => o.id));
+      firstLoad = false;
+
+      document.getElementById('activeQueueCount').textContent = orders.length;
+      document.getElementById('lastSync').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU');
+      renderKitchenGrid(orders);
+    } catch (e) {}
+  }
+
+  function renderKitchenGrid(orders) {
+    const grid = document.getElementById('kitchenGrid');
+    if (!orders.length) {
+      grid.innerHTML = `
+        <div class="col-span-full bg-stone-900/70 border border-stone-800 rounded-3xl p-12 text-center">
+          <i class="fa-solid fa-check-double text-4xl text-emerald-500 mb-3"></i>
+          <div class="text-xl font-bold text-white">На кухне всё спокойно</div>
+          <div class="text-sm text-stone-400 mt-1">Активных заказов в очереди сейчас нет</div>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = orders.map(order => {
+      const diffMins = Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000);
+      const urgent = diffMins >= 20;
+
+      const statusBadge = {
+        new: { text: '🔴 НОВЫЙ', cls: 'bg-red-500/20 text-red-300 border-red-500/40' },
+        confirmed: { text: '🔵 ПРИНЯТ', cls: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+        cooking: { text: '👨‍🍳 ГОТОВИТСЯ', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+      }[order.status];
+
+      const itemsHtml = (order.items || []).map(item => `
+        <li class="flex items-center justify-between py-2 border-b border-stone-800 last:border-b-0">
+          <span class="text-base font-bold text-white">${escapeHtml(item.product_title)}</span>
+          <span class="ml-3 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-extrabold text-base flex-shrink-0">× ${Number(item.quantity)}</span>
+        </li>
+      `).join('');
+
+      let actionsHtml = '';
+      if (order.status === 'new') {
+        actionsHtml = `
+          <button onclick="setOrderStatus(${order.id}, 'confirmed')" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold text-sm transition">
+            ✅ Принять
+          </button>
+          <button onclick="setOrderStatus(${order.id}, 'cooking')" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl font-bold text-sm transition">
+            👨‍🍳 Готовить
+          </button>
+        `;
+      } else if (order.status === 'confirmed') {
+        actionsHtml = `
+          <button onclick="setOrderStatus(${order.id}, 'cooking')" class="w-full bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-xl font-bold text-sm transition">
+            👨‍🍳 Начать готовить
+          </button>
+        `;
+      } else if (order.status === 'cooking') {
+        const nextStatus = order.delivery_type === 'pickup' ? 'completed' : 'delivering';
+        const nextLabel = order.delivery_type === 'pickup' ? '🏁 Готово к выдаче' : '🚗 Передать курьеру';
+        actionsHtml = `
+          <button onclick="setOrderStatus(${order.id}, '${nextStatus}')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition">
+            ${nextLabel}
+          </button>
+        `;
+      }
+
+      return `
+        <article class="bg-stone-900 rounded-3xl border ${urgent ? 'border-red-500/70' : 'border-stone-800'} shadow-xl flex flex-col overflow-hidden">
+          <div class="px-5 py-4 bg-stone-800/70 border-b border-stone-800 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xl font-extrabold text-white">#${Number(order.id)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusBadge.cls}">${statusBadge.text}</span>
+              </div>
+              <div class="text-xs text-stone-400 mt-1">
+                ${order.delivery_type === 'pickup' ? '🏪 Самовывоз' : '🚗 Доставка'} • ${escapeHtml(order.customer_name)}
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-bold ${urgent ? 'text-red-400' : 'text-stone-300'}">${minutesAgo(order.created_at)}</div>
+            </div>
+          </div>
+
+          <div class="p-5 flex-1 space-y-4">
+            <ul class="space-y-1">${itemsHtml}</ul>
+            ${order.comment ? `
+              <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+                <span class="font-bold uppercase text-amber-400 block mb-0.5">Комментарий гостя:</span>
+                ${escapeHtml(order.comment)}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="p-4 bg-stone-950/60 border-t border-stone-800 flex gap-2.5">
+            ${actionsHtml}
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function setOrderStatus(orderId, newStatus) {
+    try {
+      const resp = await fetch(`/api/v1/orders/${orderId}/status/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (resp.ok) {
+        loadKitchenOrders();
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadKitchenOrders();
+    setInterval(loadKitchenOrders, 10000);
+  });
+</script>
+</body>
+</html>
